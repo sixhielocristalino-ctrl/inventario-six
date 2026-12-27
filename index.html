@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inventario por turno SIX</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* azul del formato impreso + ámbar para captura; barra inferior, una columna */
+:root{--bg:#eef1f6;--card:#fff;--ink:#141b2b;--mute:#5b6478;--line:#d5dbe6;--navy:#1f3864;--on-navy:#fff;--amber:#ffedb8;--accent:#1f55c0;--bad:#b42318;--good:#136c3a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1220;--card:#171e30;--ink:#eef1f8;--mute:#9da7bd;--line:#2b344a;--navy:#223f73;--on-navy:#fff;--amber:#453811;--accent:#8db2ff;--bad:#ff8a80;--good:#6fd39a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1220;--card:#171e30;--ink:#eef1f8;--mute:#9da7bd;--line:#2b344a;--navy:#223f73;--on-navy:#fff;--amber:#453811;--accent:#8db2ff;--bad:#ff8a80;--good:#6fd39a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.35 Barlow,system-ui,sans-serif;display:flex;flex-direction:column}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0}
+.num{font-variant-numeric:tabular-nums}
+header{background:var(--navy);color:var(--on-navy);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+header h1{font-size:22px}
+.turno{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:8px}
+header input,header select{width:100%;min-width:0}
+#estado{font-size:13px;margin-top:6px;opacity:.85}
+input,select,button{font:inherit;color:inherit}
+input,select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px}
+button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{flex:1;overflow-y:auto;padding:12px 16px 24px}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.busca{display:flex;gap:8px}.busca input{flex:1;min-width:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chips button{white-space:nowrap;border-radius:99px;padding:6px 12px;font-weight:500}
+.chips button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.item b{display:block;font-weight:600;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.cap{display:grid;grid-template-columns:1fr 1fr 74px;gap:8px;margin-top:8px;align-items:end}
+.cap label{font-size:13px;color:var(--mute);display:block}
+.cap input{width:100%;background:var(--amber);font-size:20px;font-weight:600;text-align:center}
+.dif{text-align:right;font-size:26px;font-weight:700;line-height:1.1}
+.dif small{display:block;font:13px Barlow,sans-serif;color:var(--mute)}
+.neg{color:var(--bad)}.pos{color:var(--good)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;background:none;color:var(--mute);padding:13px 4px}
+nav button[aria-current="page"]{color:var(--accent);box-shadow:inset 0 3px var(--accent)}
+.hoja{position:fixed;inset:0;background:var(--bg);z-index:5;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+.hoja[hidden]{display:none}
+video{width:100%;max-height:46vh;object-fit:cover;border-radius:12px;background:#000}
+.filebtn{display:block;text-align:center;border:1px solid var(--accent);background:var(--accent);color:var(--bg);border-radius:10px;padding:14px;font-weight:700;cursor:pointer}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.aviso{font-size:14px;color:var(--mute);margin:0}
+h2{font-size:20px;margin-top:6px}
+.fila{display:flex;justify-content:space-between;gap:10px;align-items:center}
+#quien{background:none;border-color:currentColor;color:inherit;padding:5px 10px;font-size:14px;white-space:nowrap}
+.ciego .cap{grid-template-columns:1fr 1fr}
+.autor:empty{display:none}.autor{margin-top:6px}
+#acceso{flex:1;overflow-y:auto;padding:40px 24px}#acceso .wrap{max-width:360px}
+#app{flex:1;display:flex;flex-direction:column;min-height:0}
+#app[hidden],#acceso[hidden],nav button[hidden]{display:none}
+nav button{font-size:14px;padding:13px 2px}
+</style>
+</head>
+<body>
+<div id="acceso"><div class="wrap" id="accesoCuerpo"><p class="aviso">Abriendo…</p></div></div>
+<div id="app" hidden>
+<header>
+  <div class="fila"><h1>Inventario SIX</h1><button type="button" id="quien"></button></div>
+  <div class="turno">
+    <input type="date" id="fecha" aria-label="Fecha">
+    <select id="turno" aria-label="Turno"><option value="1">Matutino</option><option value="2">Vespertino</option><option value="3">Nocturno</option></select>
+  </div>
+  <div id="estado" role="status"></div>
+</header>
+<main><div class="wrap" id="vista"></div></main>
+<nav id="nav">
+  <button data-v="contar">Contar</button><button data-v="escanear">Escanear</button><button data-v="resumen" data-admin>Resumen</button><button data-v="historial" data-admin>Historial</button><button data-v="usuarios" data-admin>Usuarios</button>
+</nav>
+</div>
+<div class="hoja" id="hoja" hidden role="dialog" aria-modal="true"><div class="wrap" id="hojaCuerpo"></div></div>
+
+<script type="application/json" id="datos">{"cats":["Cerveza","Cigarros","Licores","RTDS","Sidra","Sueros","Encendedores","Farmacia","Envases"],"p":[["139017","75019020","TECATE LIGHT 1X20 BOT 190ML (R)",0],["139027","75005191","TECATE STD 20/2 325ml (R)",0],["139034","7501061663430","TECATE LIGHT 12/1 940ml (R)",0],["139035","7501061668930","TECATE 12/1 LT1/4 1.18lt (R)",0],["139037","7501061671244","TECATE 12/24 24oz",0],["139038","7501061670292","TECATE LIGHT 1X12 LAT 24 OZ",0],["139055","75019693","XX LAGER NR 4X6 BOT 355ML",0],["139282","75005177","TECATE PREMIER 1X20 BOT 190ML (R)",0],["139373","75004132","TECATE LIGHT TC 4X6 LAT 355ML",0],["139374","75002459","TECATE 4X6 LAT 355ML",0],["139435","7199840","COORS LIGHT 4X6 LAT",0],["139836","7501061696971","INDIO 4X6 LAT 355ML",0],["139988","75019303","INDIO 12/1 1X12 BOT 1.18L (R)",0],["139989","7501061679202","TECATE LIGHT 12/1 1X12 BOT 1.18L (R)",0],["140039","75015541","INDIO 20/4 190ml (R)",0],["140500","75019495","INDIO BEAUTY 4X6 BOT 355ML",0],["140567","7501061699033","BOHEMIA WEIZEN 4X6 BOT 355ML",0],["141334","7501049912215","XX LAGER 1X12 BOT 1.18L (R)",0],["141494","7503046919198","TECATE CANASTILLA 4X6 BOT 355ML",0],["141504","7503046919211","TECATE LIGHT CANASTILLA 4X6 BOT 355ML",0],["141866","7501049967062","SOL CLAMATO 4X6 LAT 16OZ",0],["142595","7501049999360","HEINEKEN 4X6 LAT 16OZ",0],["143054","75019297","NOCHE BUENA 4X6 BOT 355ML",0],["143276","7501049917296","SOL CHELADA 1X24 LAT 16 OZ",0],["143754","89826001415","TECATE LOOSE 1X24 16OZ",0],["143755","7501061669289","TECATE LIGHT LOOSE 1X24 16OZ",0],["143774","7501061696988","INDIO 1X24 LOOSE 16OZ",0],["144105","7503024416138","AMSTEL ULTRA 4X6 LAT 355ML",0],["144106","7503024416220","MILLER HIGH LIFE 1X12 LAT 24OZ",0],["144114","7503024416237","MILLER HIGH LIFE 1X12 BOT 32OZ",0],["144134","7503024416312","MILLER LITE 1X12 BOT 32OZ",0],["144144","7503024416107","AMSTEL ULTRA 4X6 BOT 355ML",0],["144164","7503024416305","MILLER LITE 1X12 LAT 24OZ",0],["144404","7503024416442","CARTA BLANCA CAGUAMITA 4X6 BOT 300ML",0],["144485","7503024416510","Heineken 0.0% 4X6 LAT 355ML",0],["144715","7503024416510","Heineken 0.0% 2X6 LAT 355ML",0],["144768","7503024416909","MILLER HIGH LIFE 4X6 BOT 12OZ",0],["145164","7503028412662","AMSTEL ULTRA 1X20 BOT 190ML (R)",0],["146017","7503032272375","Sol Mangoyada 1X24 LAT 16OZ",0],["146324","7503032272801","INDIO 1X12 LAT 24OZ",0],["146574","7503046919044","TECATE LIGHT 4X6 LAT 237ML",0],["146575","7503046919068","AMSTEL ULTRA 1X12 LAT 24OZ",0],["147035","7503046919471","INDIO Agave BNR Charola 4(6x300ml) Fj",0],["147175","7503046919464","Tecate TITANIUM Lata Pac 4(6x355ml)",0],["147229","7503046919686","TECATE Ice Light Lata Pac 4(6x355ml)",0],["147237","7503046919617","Tecate BNR Caja 4(6x300ml) Cst",0],["147276","7503046919624","Tecate LIGHT BNR Caja 4(6x300ml) Cst",0],["147484","7501061668930","TECATE RET Bot 1x1 1.2L CORCHOLATAZO (R)",0],["147594","7501061679202","TECATE LIGHT Ret Bot 1x1 1.2L Corcholata (R)",0],["147602","7503052319029","HEINEKEN Lat 4(6x269ml) SLK",0],["143146","75001339","MARLBORO LS 14X10",1],["143169","75021597","MARLBORO ROJO 100s 1X10 CJ NA",1],["143170","75035259","MARLBORO GOLD CAPS 100s 1X10 CJ NA",1],["143208","75001322","MARLBORO LS 20/1",1],["143234","8346917","PALL MALL XL LIGHT 1x10",1],["143258","75052836","PALL MALL XL TOKYO MIDNIGHT 20S 1X10",1],["144196","75064648","PALL MALL XL MYKONOS DOBLE CAP 20s 1x10",1],["144664","75068738","Marlboro Gold KS RCB 20",1],["144730","75068745","Marlboro Gold Ks Sof 20",1],["144746","75068844","MARLBORO GOLD KS SRR 14",1],["144776","75066345","Marlboro Fusion Summer 100 Box 20",1],["144779","75068783","Marlboro Double Fusion Ruby 100 Box 20",1],["144784","75068776","Benson & Hedges Gold 100 RCB 20",1],["145085","75071295","Pall Mall Alaska Dusk 20S 1 X 10",1],["145200","75069902","L&M Red Ks Box 20 1x10",1],["145314","75056308","Benson & Hedges Crystal Violet Box 20",1],["145353","75071776","Pall Mall Exactos 83s 20s UL",1],["145510","75073541","Pall Mall White 15s 1x12",1],["145649","75074081","Pall Mall Classics 14s",1],["145715","75068813","MARLBORO RED 100 BOX 14",1],["145755","75074982","Pall Mall Tokyo Midnight 15s",1],["145784","75074975","Pall Mall Alaska Dusk 15s",1],["146025","75074746","MARLBORO BLOSSOM MIST 100 BOX 20",1],["146144","75005481","L&M RED LABEL (5.0 CFB) KS BOB 25",1],["146314","75004392","FAROS KS BOX 20 STD",1],["146315","75004385","FAROS LS BOX 14 STD",1],["146404","75019563","MARLBORO CRAFTED 2.0 KS BOX 20",1],["146474","75076429","Pall Mall Hawaii Sunlight 20s 1X10",1],["146754","75044916","MARLBORO KRETEK MINT KS BOX 20",1],["147120","75083762","Pall Mall Select 14s",1],["147148","75083779","Pall Mall Gold Select 20s",1],["147155","75083755","Pall Mall Select 20s",1],["147324","75080495","Pall Mall Iceland 20",1],["147335","75080518","Pall Mall Osaka 20s 1x10",1],["147486","75063801","Marlboro Ice Mix 100 1x10",1],["147515","75085384","Marlboro Blossom Mix 100 1x10",1],["142227","7503001506074","EL MEZCALITO 1X12 BOT 960ML.",2],["142469","7503001506029","EL MEZCALITO 1X24 BOT 225ML",2],["144885","7610113009390","Bacardi Superior 1X24 BOT 200 ML",2],["144917","5410316950527","Smirnoff Spicy Tamarindo 1X12 BOT 750 ML",2],["145065","7502213348199","Vodka Zaverich Tamarindo 12x750 ml",2],["145095","744607007986","Herradura Plata 1x12 BOT 375 ML",2],["145173","652341020027","Tequila Campo Azul Clasico 1x6 BOT 750ML",2],["145177","7312040017010","ABSOLUT BLUE 1X12 BOT 750ML",2],["145264","652341409372","Tequila Campo Azul Selecto 1x6 BOT 750ML",2],["145301","7502213348458","Mc Andrews 1X6BOT 750+200ml Ed Especial",2],["145364","744607049108","El Jimador Reposado 1x12 BOT 700 ML",2],["145477","7502213347833","RON CUBACAÑA AÑEJO 1X6 BOT 750 ML",2],["145908","7502213348182","VODKA ZAVERICH PREMIUM 6X750 ML",2],["145964","7502214400056","COMPADRE 1X6 BOT 750 ML",2],["145965","7502213348199","VODKA ZAVERICH TAMARINDO 1X6 BOT 750 ML",2],["146094","7503001506128","El mezcalito 1X12 BOT 440 ML",2],["146164","7501048810307","Gran Centenario Plata 1x12 BOT 700 ML",2],["146165","7501048840250","Tequila Azul Reposado 1x12 BOT 700 ML",2],["146384","744607048101","El Jimador Blanco 1x12 BOT 700ml",2],["146534","7502213346676","LICOR DE AGAVE EL JEFE FRESA PICANTE 6X1",2],["146566","7798078238243","Vino Los Pasos Sweet Rose BOT 12x750ml",2],["146567","7798078238236","Vinos Los Pasos Sweet Red BOT 12x750ml",2],["146576","7312040350063","VODKA ABSOLUT RASPBERRI 12 X 750ML",2],["146624","5000299210413","Whisky Passport Selection 12 x 700 ml",2],["146644","7610113024348","Ron Bacardí Carta Blanca 12 X 700ml",2],["146771","7804320985633","Casillero del Diablo 12x750 ml",2],["146777","7312040350032","Absolut Raspberri 24 X 200ml",2],["146954","5000299210499","Passport Selection 24x200ml",2],["146975","7502247082267","RANCHO ESCONDIDO ED.ESP 12 X 750ml",2],["147024","5010106113493","Ballantines Finest 200 ml",2],["147244","7610113028421","Ron Bacardi Raspberry 4x700ml",2],["143335","7502247081482","GRAND DOUGLAS 1X12 LAT 473ML",3],["144386","7502247080454","GRAND DOUGLAS EUPHORIC 1X12 LAT 473ML",3],["144789","744607002691","New Mix Paloma 1X6 473 ML",3],["144790","744607002707","New Mix Vampiro 1X6 473 ML",3],["144834","744607588805","New Mix Vampiro 1X6 350 ML",3],["144904","7501032485412","Caribe Cooler ULTRA Durazno 1x12 BOT 300",3],["145476","7501032485436","Caribe Cooler Ultra Toronja 12x300 ml",3],["145575","7501032485030","Caribe Cooler mango piña 12x300 ml",3],["145576","7501032485023","Caribe Cooler Tinto 12x300 ml",3],["145577","7501032485504","Caribe Cooler Tinto lean 12x355 ml",3],["145578","7501032485016","Caribe Cooler Durazno 12x300 ml",3],["145580","7501032485047","Caribe Cooler fresa 12x300 ml",3],["145898","744607008914","New Mix Cantarito 6X473ml",3],["145945","744607008327","Jack Daniels Mineral 6x350ml",3],["146065","744607008907","New Mix Cantarito 1X6 LAT 350 ML",3],["146114","7501032485719","Presidente Cuba 1X12 LAT 355 ML",3],["146554","849806002319","FOUR LOKO BLUE 1X6 473ML LAT",3],["146558","849806002746","FOUR LOKO PURPLE 1x6 LAT 473ML",3],["146664","7502213346614","Zaverich Berry 12x330ML",3],["146666","7502213346621","Zaverich Apple 12 X 330ML",3],["146705","7501032485054","Caribe Cooler Manzana Kiwi 12 X 300ml",3],["146706","7501032485078","Caribe Cooler Mandarina 12x300ml",3],["146794","85000007303","Boones Fresa 12 X 750ml",3],["146796","7501032485818","Viuda de Romero Paloma 12x275ml",3],["146865","7501032485825","Viuda de Romero Cantor 12x275ml",3],["146934","744607009409","New Mix Pikosito 6x473ml",3],["147284","7501032488598","Caribe Cooler Durazno 12x375ml",3],["147305","721059712750","Skyy Cosmo 12x275ml",3],["147588","764009057587","Seagrams Mango 6x355ml",3],["147804","7501032488659","Caribe Cooler tinto 375ml",3],["144692","7503024416589","Strongbow Rose 1X12 BOT 330ML",4],["144693","7503024416558","Strongbow Gold Apple 1X12 BOT 330ML",4],["144770","7503024416572","STRONGBOW Red Berries Loc 1X12 BOT 330ML",4],["142695","7501125104688","ELECTROLIT NARANJA-MANDAR 1X12 BOT 625ML",5],["142714","7501125104268","ELECTROLIT FRESA 1X12 BOT 625ML",5],["142724","7501125104411","ELECTROLIT COCO 1X12 BOT 625ML",5],["142725","7501125144851","ELECTROLIT UVA 1X12 BOT 625ML",5],["145744","650240032325","Suerox 8iones 12X630ml Lima Limon",5],["145745","650240032264","Suerox 8iones 12x 630ml Fresa Kiwi",5],["146135","7501125149221","ELECTROLIT FRESA KIWI 1X12 BOT 625ml",5],["146284","7502268541446","ELECTROLIT 1X12 NA NA",5],["143844","7502273850533","ENCENDEDOR SIX MEDIUM 1x24 PZAS",6],["145014","7501086106899","Encendedor Tokai 1x25",6],["145463","3086126788487","Encendedor Maxi BIC 24 pz",6],["147014","3086123397835","Encendedor Bic MINI 24Pz",6],["146015","7502214982811","Preservativos Prudence Mix 5/12",7],["146016","7502214980015","Preservativos Prudence Clasico 3/12",7],["170120","11926","ENVASE CERVEZA LITRO",8],["170309","11924","ENVASE CERVEZA CUARTO",8]]}</script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.23.0/umd/index.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+/* ===== PEGA AQUÍ los datos de tu proyecto de Firebase ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyAsXTRzh7FonK0gKGDZ29Inl13U7Zy9zd0",
+  authDomain: "inventarios-hielo-cristalino.firebaseapp.com",
+  projectId: "inventarios-hielo-cristalino",
+  storageBucket: "inventarios-hielo-cristalino.firebasestorage.app",
+  messagingSenderId: "35049208621",
+  appId: "1:35049208621:web:c7821a30a3f5f1cfbeb1a4"
+};
+</script>
+<script>
+/* ---------- configuración y estado ---------- */
+const DOMINIO='@six-inventario.local';   // los usuarios entran con nombre, sin correo
+const D=JSON.parse(document.getElementById('datos').textContent);
+const P=D.p.map(a=>({k:a[0],cb:a[1],d:a[2],c:a[3]}));
+const porClave=new Map(P.map(p=>[p.k,p]));
+const TURNOS={1:'Matutino',2:'Vespertino',3:'Nocturno'};
+const $=id=>document.getElementById(id);
+const el=(tag,attrs={},...hijos)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k.startsWith('on'))e[k]=v;else if(k==='class')e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v)}e.append(...hijos.filter(h=>h!=null&&h!==false));return e};
+const num=v=>typeof v==='number';
+
+let auth=null, db=null, yo=null, vista='contar', cat=-1, filtro='';
+let conteos={}, turnos={}, codigos={}, bajas=[], pendientes=false, fallo='';
+const esAdmin=()=>yo&&yo.rol==='admin';
+const ahora=()=>firebase.firestore.FieldValue.serverTimestamp();
+
+/* ---------- fechas y turnos ---------- */
+const isoLocal=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function turnoDeAhora(){
+  const d=new Date(),h=d.getHours(),t=h>=6&&h<14?1:h>=14&&h<22?2:3;
+  if(h<6)d.setDate(d.getDate()-1);              // la madrugada pertenece al nocturno de ayer
+  return{f:isoLocal(d),t};
+}
+const sumaDias=(f,n)=>{const d=new Date(f+'T12:00');d.setDate(d.getDate()+n);return isoLocal(d)};
+const turnoId=()=>$('fecha').value+'_'+$('turno').value;
+const idConteo=(k,id=turnoId())=>id+'_'+k;
+const reg=(k,id)=>conteos[idConteo(k,id)]||{};
+const dif=r=>num(r.i)&&num(r.f)?r.f-r.i:null;
+const signo=n=>n==null?'—':(n>0?'+':'')+n.toLocaleString('es-MX');
+const clase=n=>n<0?'neg':n>0?'pos':'';
+const hora=t=>t&&t.toDate?t.toDate().toLocaleString('es-MX',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const fechaLarga=f=>new Date(f+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+/* ---------- estado de guardado ---------- */
+function estado(){
+  const e=$('estado');
+  e.textContent=fallo?fallo:!navigator.onLine?'Sin conexión. Se enviará al volver el internet.':pendientes?'Guardando…':'Guardado';
+}
+function error(e){
+  fallo=e&&e.code==='permission-denied'?'No tienes permiso para ese cambio. No se guardó.':'No se pudo guardar. Revisa tu conexión.';
+  estado();
+}
+addEventListener('online',()=>yo&&estado());addEventListener('offline',()=>yo&&estado());
+
+/* ---------- suscripciones ---------- */
+function escuchaFecha(){
+  bajas.forEach(b=>b());bajas=[];conteos={};turnos={};
+  const f=$('fecha').value,desde=sumaDias(f,-3);
+  const rango=c=>db.collection(c).where('fecha','>=',desde).where('fecha','<=',f);
+  bajas.push(rango('conteos').onSnapshot({includeMetadataChanges:true},q=>{
+    conteos={};q.docs.forEach(d=>conteos[d.id]=d.data({serverTimestamps:'estimate'}));
+    pendientes=q.metadata.hasPendingWrites;estado();refresca()},error));
+  bajas.push(rango('turnos').onSnapshot(q=>{turnos={};q.docs.forEach(d=>turnos[d.id]=d.data());refresca()},error));
+}
+
+/* ---------- escritura con autor ---------- */
+const relojes={}, sinEnviar={};
+function captura(k,campo,texto,id,ya){
+  const llave=id+'_'+k+campo;
+  const enviar=()=>{
+    clearTimeout(relojes[llave]);delete sinEnviar[llave];
+    const t=String(texto).trim(),v=t===''?null:Math.min(999999,Math.max(0,Math.floor(+t)));
+    const actual=reg(k,id)[campo]??null;
+    if(v===actual||Number.isNaN(v))return;      // sin cambio: conserva al autor original
+    fallo='';
+    const[f,tu]=id.split('_');
+    db.collection('conteos').doc(idConteo(k,id)).set({fecha:f,turno:+tu,clave:k,
+      [campo]:v,[campo+'Por']:yo.uid,[campo+'Nombre']:yo.nombre,[campo+'En']:ahora()},{merge:true}).catch(error);
+  };
+  clearTimeout(relojes[llave]);
+  if(ya)enviar();else{sinEnviar[llave]=enviar;relojes[llave]=setTimeout(enviar,900)}
+}
+const enviaTodo=()=>Object.values(sinEnviar).forEach(f=>f());
+addEventListener('pagehide',enviaTodo);
+function guardaRelevo(campo,valor){
+  const id=turnoId(),[f,t]=id.split('_');
+  db.collection('turnos').doc(id).set({fecha:f,turno:+t,[campo]:valor.slice(0,60),por:yo.uid,nombre:yo.nombre,en:ahora()},{merge:true}).catch(error);
+}
+
+/* ---------- tarjeta de producto ---------- */
+const autores=r=>[num(r.i)&&`Inicial: ${r.iNombre} ${hora(r.iEn)}`,num(r.f)&&`Final: ${r.fNombre} ${hora(r.fEn)}`].filter(Boolean).join(' · ');
+function pintaTarjeta(t){
+  const k=+t.dataset.clave,r=reg(k);
+  t.querySelectorAll('input').forEach(e=>{if(e!==document.activeElement){const v=r[e.dataset.campo];e.value=num(v)?v:''}});
+  t.querySelector('.autor').textContent=autores(r);
+  const s=t.querySelector('.dif');
+  if(s){const n=dif(r);s.className='dif num '+clase(n);s.lastChild.textContent=signo(n)}
+}
+function tarjeta(p){
+  const id=turnoId();
+  const campo=(c,texto)=>el('div',{},el('label',{for:c+p.k},texto),
+    el('input',{id:c+p.k,type:'number',inputmode:'numeric',min:'0',step:'1','data-campo':c,
+      oninput:e=>captura(p.k,c,e.target.value,id),onchange:e=>captura(p.k,c,e.target.value,id,true)}));
+  const t=el('div',{class:'item'+(esAdmin()?'':' ciego'),'data-clave':p.k},el('b',{},p.d),
+    el('div',{class:'meta'},`Clave ${p.k} · ${p.cb} · ${D.cats[p.c]}`),
+    el('div',{class:'cap'},campo('i','Inicial'),campo('f','Final'),
+      esAdmin()?el('div',{class:'dif num'},el('small',{},'Diferencia'),''):null),
+    el('div',{class:'meta autor'}));
+  pintaTarjeta(t);
+  return t;
+}
+
+/* ---------- contar ---------- */
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function lista(){
+  const cont=$('lista');if(!cont)return;
+  const q=norm(filtro.trim());
+  const ps=P.filter(p=>q?norm(p.d+' '+p.cb+' '+p.k).includes(q):cat<0||p.c===cat);
+  cont.replaceChildren(...(ps.length?ps.map(tarjeta):[el('p',{class:'aviso'},'Ningún producto coincide. Revisa el número o escanéalo.')]));
+}
+function anterior(){
+  const a=turnoId();
+  return Object.entries(conteos).filter(([,r])=>num(r.f)&&r.fecha+'_'+r.turno<a).map(([,r])=>r.fecha+'_'+r.turno).sort().pop();
+}
+const etiqueta=id=>`${id.slice(8,10)}/${id.slice(5,7)} ${TURNOS[id.slice(11)].toLowerCase()}`;
+function copiaAnterior(prev){
+  const id=turnoId();
+  if(!confirm(`¿Copiar el final del ${etiqueta(prev)} como inicial? Quedará registrado a tu nombre.`))return;
+  for(const p of P){const a=reg(p.k,prev);if(num(a.f)&&!num(reg(p.k,id).i))captura(p.k,'i',a.f,id,true)}
+}
+
+/* ---------- vistas ---------- */
+function tabla(cab,filas){return el('div',{class:'scroll'},el('table',{},el('thead',{},el('tr',{},...cab.map(c=>el('th',{},c)))),
+  el('tbody',{},...filas.map(f=>el('tr',{},...f.map(v=>v&&typeof v==='object'?el('td',{class:clase(v.n)},signo(v.n)):el('td',{},String(v??'—'))))))))}
+const VISTAS={
+  contar(){
+    const chips=el('div',{class:'chips'},...['Todas',...D.cats].map((n,i)=>el('button',{type:'button','aria-pressed':String(cat===i-1),onclick:()=>{cat=i-1;filtro='';pintaVista()}},n)));
+    const rel=turnos[turnoId()]||{};
+    const relevo=el('div',{class:'busca'},...[['entrega','Entrega'],['recibe','Recibe']].map(([c,t])=>
+      el('input',{id:c,placeholder:t,'aria-label':'Quién '+t.toLowerCase(),value:rel[c]||'',onchange:e=>guardaRelevo(c,e.target.value)})));
+    const prev=anterior();
+    return [relevo,el('div',{class:'busca'},
+        el('input',{id:'buscar',type:'search',placeholder:'Código, clave o nombre','aria-label':'Buscar producto',value:filtro,oninput:e=>{filtro=e.target.value;lista()}}),
+        el('button',{type:'button',class:'pri',onclick:abreEscaner},'Cámara')),
+      chips,
+      prev&&el('button',{type:'button',onclick:()=>copiaAnterior(prev)},`Usar como inicial el final del ${etiqueta(prev)}`),
+      el('div',{id:'lista',class:'wrap'})];
+  },
+  resumen(){
+    const filas=D.cats.map((n,i)=>{let tot=0,c=0,a=0,b=0;for(const p of P)if(p.c===i){tot++;const r=reg(p.k);if(dif(r)!=null){c++;a+=r.i;b+=r.f}}return[n,`${c}/${tot}`,a,b,{n:c?b-a:null}]});
+    const con=P.map(p=>({p,r:reg(p.k)})).filter(x=>num(x.r.i)||num(x.r.f));
+    const movs=con.filter(x=>dif(x.r)).sort((a,b)=>dif(a.r)-dif(b.r));
+    const quien=[...new Set(con.flatMap(x=>[x.r.iNombre,x.r.fNombre]).filter(Boolean))];
+    const medios=con.filter(x=>dif(x.r)==null).length;
+    return [el('h2',{},'Resumen del turno'),
+      el('p',{class:'aviso'},'Diferencia = final − inicial. Negativo: salió (venta, merma o faltante). Positivo: entró.'),
+      el('p',{class:'aviso'},quien.length?'Capturaron: '+quien.join(', '):'Nadie ha capturado en este turno.'),
+      tabla(['Categoría','Completos','Inicial','Final','Dif.'],filas),
+      medios?el('p',{class:'aviso neg'},`${medios} productos tienen solo inicial o solo final.`):null,
+      el('h2',{},'Productos con diferencia'),
+      movs.length?tabla(['Producto','Inicial','Final','Dif.','Capturó'],movs.map(x=>[x.p.d,x.r.i,x.r.f,{n:dif(x.r)},[...new Set([x.r.iNombre,x.r.fNombre])].join(' / ')])):el('p',{class:'aviso'},'Aún no hay diferencias.'),
+      el('button',{type:'button',class:'pri',onclick:()=>exporta(Object.values(conteos).filter(r=>r.fecha+'_'+r.turno===turnoId()),turnos,'turno_'+turnoId())},'Descargar este turno (CSV)')];
+  },
+  historial(){
+    const res=el('div',{class:'wrap'});
+    const dia=el('input',{type:'date',id:'dia',value:$('fecha').value,'aria-label':'Día a consultar',onchange:()=>cargaDia(dia.value,res)});
+    cargaDia(dia.value,res);
+    return [el('h2',{},'Historial por día'),dia,res];
+  },
+  usuarios(){
+    const res=el('div',{class:'wrap'},el('p',{class:'aviso'},'Cargando usuarios…'));
+    cargaUsuarios(res);
+    const nombre=el('input',{id:'uNombre',placeholder:'Nombre completo',required:'',maxlength:'60','aria-label':'Nombre completo'});
+    const usuario=el('input',{id:'uUsuario',placeholder:'Usuario (ej. ana.lopez)',required:'',autocapitalize:'none','aria-label':'Usuario'});
+    const clave=el('input',{id:'uClave',type:'password',placeholder:'Contraseña (mínimo 8)',required:'',minlength:'8',autocomplete:'new-password','aria-label':'Contraseña'});
+    const rol=el('select',{id:'uRol','aria-label':'Perfil'},el('option',{value:'cajero'},'Cajero / mostrador'),el('option',{value:'admin'},'Administrador'));
+    const msg=el('p',{class:'aviso',role:'status'});
+    const boton=el('button',{type:'submit',class:'pri'},'Crear usuario');
+    const form=el('form',{class:'wrap',onsubmit:async e=>{e.preventDefault();boton.disabled=true;msg.textContent='Creando…';
+      try{await creaUsuario(usuario.value,clave.value,nombre.value,rol.value);msg.textContent='Usuario creado.';form.reset();cargaUsuarios(res)}
+      catch(x){msg.textContent=mensaje(x)}finally{boton.disabled=false}}},nombre,usuario,clave,rol,boton,msg);
+    return [el('h2',{},'Nuevo usuario'),form,el('h2',{},'Usuarios'),res];
+  }
+};
+async function cargaDia(f,res){
+  if(!f)return;
+  res.replaceChildren(el('p',{class:'aviso'},'Consultando…'));
+  try{
+    const[qc,qt]=await Promise.all(['conteos','turnos'].map(c=>db.collection(c).where('fecha','==',f).get()));
+    const rs=qc.docs.map(d=>d.data()),ts={};qt.docs.forEach(d=>ts[d.id]=d.data());
+    if(!rs.length){res.replaceChildren(el('p',{class:'aviso'},`No hay capturas del ${fechaLarga(f)}.`));return}
+    const por={};rs.forEach(r=>(por[r.clave]??=[]).push(r));
+    const delDia=P.map(p=>{let i=null,fin=null;for(const r of(por[p.k]||[]).sort((a,b)=>a.turno-b.turno)){if(i==null&&num(r.i))i=r.i;if(num(r.f))fin=r.f}return{p,i,f:fin,d:i!=null&&fin!=null?fin-i:null}}).filter(x=>x.d);
+    res.replaceChildren(el('b',{},fechaLarga(f)),
+      tabla(['Turno','Completos','Dif.','Capturó'],[1,2,3].filter(t=>rs.some(r=>r.turno===t)).map(t=>{const del=rs.filter(r=>r.turno===t),v=del.map(dif).filter(n=>n!=null);
+        return[TURNOS[t],v.length,{n:v.length?v.reduce((a,b)=>a+b,0):null},[...new Set(del.flatMap(r=>[r.iNombre,r.fNombre]).filter(Boolean))].join(', ')]})),
+      el('h2',{},'Diferencia del día (primer inicial a último final)'),
+      delDia.length?tabla(['Producto','Inicial','Final','Dif.'],delDia.map(x=>[x.p.d,x.i,x.f,{n:x.d}])):el('p',{class:'aviso'},'Sin diferencias.'),
+      el('button',{type:'button',class:'pri',onclick:()=>exporta(rs,ts,'dia_'+f)},'Descargar el día (CSV)'));
+  }catch{res.replaceChildren(el('p',{class:'aviso neg'},'No se pudo consultar. Revisa tu conexión.'))}
+}
+function exporta(rs,ts,nombre){
+  const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+  const lin=[['Fecha','Turno','Entrega','Recibe','Categoria','Clave','Codigo de barras','Descripcion','Inicial','Capturo inicial','Hora inicial','Final','Capturo final','Hora final','Diferencia'].map(q).join(',')];
+  for(const r of[...rs].sort((a,b)=>a.turno-b.turno||a.clave-b.clave)){
+    const p=porClave.get(r.clave),t=ts[r.fecha+'_'+r.turno]||{};if(!p||(!num(r.i)&&!num(r.f)))continue;
+    lin.push([q(r.fecha),q(TURNOS[r.turno]),q(t.entrega),q(t.recibe),q(D.cats[p.c]),p.k,q(p.cb),q(p.d),r.i??'',q(r.iNombre),q(hora(r.iEn)),r.f??'',q(r.fNombre),q(hora(r.fEn)),dif(r)??''].join(','));
+  }
+  const url=URL.createObjectURL(new Blob(['\ufeff'+lin.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=el('a',{href:url,download:'inventario_'+nombre+'.csv'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+
+/* ---------- usuarios (solo administrador) ---------- */
+function mensaje(x){
+  return{'auth/email-already-in-use':'Ese usuario ya existe. Elige otro.',
+    'auth/weak-password':'La contraseña es muy débil. Usa al menos 8 caracteres.',
+    'auth/invalid-credential':'Usuario o contraseña incorrectos.','auth/wrong-password':'Usuario o contraseña incorrectos.',
+    'auth/user-not-found':'Usuario o contraseña incorrectos.',
+    'auth/too-many-requests':'Demasiados intentos. Espera unos minutos.',
+    'auth/network-request-failed':'Sin conexión a internet.',
+    'auth/operation-not-allowed':'Falta activar el acceso con correo y contraseña en Firebase.',
+    'permission-denied':'No tienes permiso para hacer eso.'}[x.code]||x.message||'Ocurrió un error.';
+}
+const correo=u=>u.trim().toLowerCase()+DOMINIO;
+async function creaUsuario(usuario,clave,nombre,rol){
+  const u=usuario.trim().toLowerCase();
+  if(!/^[a-z0-9._-]{3,30}$/.test(u))throw new Error('El usuario lleva de 3 a 30 letras sin acentos, números, punto o guion.');
+  if(!nombre.trim())throw new Error('Escribe el nombre.');
+  // segunda instancia: así la sesión del administrador no se cierra
+  const alta=firebase.apps.find(a=>a.name==='alta')||firebase.initializeApp(firebaseConfig,'alta');
+  await alta.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const cred=await alta.auth().createUserWithEmailAndPassword(correo(u),clave);
+  try{await db.collection('usuarios').doc(cred.user.uid).set({usuario:u,nombre:nombre.trim(),rol,activo:true,creadoPor:yo.uid,creadoEn:ahora()})}
+  catch(x){await cred.user.delete().catch(()=>{});throw x}
+  finally{await alta.auth().signOut()}
+}
+async function cargaUsuarios(res){
+  try{
+    const q=await db.collection('usuarios').get();
+    res.replaceChildren(...q.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(u=>{
+      const cambia=cambio=>db.collection('usuarios').doc(u.uid).update(cambio).then(()=>cargaUsuarios(res)).catch(x=>alert(mensaje(x)));
+      return el('div',{class:'item'},el('b',{},u.nombre),
+        el('div',{class:'meta'},`${u.usuario} · ${u.rol==='admin'?'Administrador':'Cajero'} · ${u.activo?'Activo':'Desactivado'}`),
+        u.uid===yo.uid?el('div',{class:'meta'},'Este eres tú.'):el('div',{class:'busca',style:'margin-top:8px'},
+          el('button',{type:'button',onclick:()=>confirm(`¿Cambiar el perfil de ${u.nombre}?`)&&cambia({rol:u.rol==='admin'?'cajero':'admin'})},u.rol==='admin'?'Hacer cajero':'Hacer administrador'),
+          el('button',{type:'button',onclick:()=>confirm(`¿${u.activo?'Desactivar':'Activar'} a ${u.nombre}?`)&&cambia({activo:!u.activo})},u.activo?'Desactivar':'Activar')));
+    }));
+  }catch(x){res.replaceChildren(el('p',{class:'aviso neg'},mensaje(x)))}
+}
+
+/* ---------- navegación ---------- */
+function pintaVista(){
+  if(!yo)return;
+  $('vista').replaceChildren(...VISTAS[vista]().filter(Boolean));
+  if(vista==='contar')lista();
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===vista?'page':'false'));
+}
+function ir(v){if(v==='escanear'){abreEscaner();return}enviaTodo();vista=v;pintaVista();document.querySelector('main').scrollTop=0}
+/* llegan datos de otro teléfono: actualizar sin mover el campo en uso */
+let huella='';
+function refresca(){
+  if(!yo)return;
+  document.querySelectorAll('[data-clave]').forEach(pintaTarjeta);
+  const a=document.activeElement;
+  if(vista==='contar'){
+    ['entrega','recibe'].forEach(c=>{if($(c)&&a!==$(c))$(c).value=(turnos[turnoId()]||{})[c]||''});
+    const h=turnoId()+anterior();                  // solo redibuja si cambia el botón de turno anterior
+    if(h!==huella&&$('hoja').hidden&&!(a&&a.closest('input'))){huella=h;const m=document.querySelector('main'),y=m.scrollTop;pintaVista();m.scrollTop=y}
+  }else if(vista==='resumen')pintaVista();
+}
+
+/* ---------- escáner ---------- */
+let flujo=null, ciclo=0, generacion=0;
+const limpio=c=>String(c).replace(/\D/g,'').replace(/^0+/,'');
+function busca(codigo){
+  const x=limpio(codigo);
+  if(codigos[x]&&porClave.has(+codigos[x]))return[porClave.get(+codigos[x])];
+  let r=P.filter(p=>limpio(p.cb)===x);
+  if(!r.length)r=P.filter(p=>String(p.k)===x);
+  return r;
+}
+function paraCamara(){generacion++;clearTimeout(ciclo);flujo?.getTracks().forEach(t=>t.stop());flujo=null}
+function abreHoja(...hijos){enviaTodo();paraCamara();$('hojaCuerpo').replaceChildren(...hijos.filter(Boolean));$('hoja').hidden=false;$('hoja').scrollTop=0}
+function cierra(){enviaTodo();paraCamara();$('hoja').hidden=true;pintaVista()}
+
+const formatos=()=>{const Z=ZXing,h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128]);h.set(Z.DecodeHintType.TRY_HARDER,true);return h};
+function decodifica(lienzo){
+  if(!window.ZXing)return null;
+  const Z=ZXing,r=new Z.MultiFormatReader();r.setHints(formatos());
+  const fuente=new Z.HTMLCanvasElementLuminanceSource(lienzo);
+  for(const Bin of[Z.HybridBinarizer,Z.GlobalHistogramBinarizer]){
+    try{return r.decodeWithState(new Z.BinaryBitmap(new Bin(fuente))).getText()}catch{}}
+  return null;
+}
+/* dibuja un recorte, girado si hace falta, y lo lee */
+function intenta(img,w,h,ancho,recorte,giro){
+  const sw=w*recorte,sh=h*recorte,sx=(w-sw)/2,sy=(h-sh)/2;
+  const e=Math.min(1,ancho/Math.max(sw,sh)),dw=Math.round(sw*e),dh=Math.round(sh*e);
+  const c=document.createElement('canvas');c.width=giro?dh:dw;c.height=giro?dw:dh;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  if(giro){g.translate(dh,0);g.rotate(Math.PI/2)}
+  g.drawImage(img,sx,sy,sw,sh,0,0,dw,dh);
+  return decodifica(c);
+}
+async function leeFoto(archivo,aviso){
+  aviso.textContent='Leyendo la foto…';
+  const url=URL.createObjectURL(archivo),img=new Image();
+  try{
+    img.src=url;await img.decode();
+    if('BarcodeDetector'in window){try{const r=await new BarcodeDetector().detect(img);if(r.length)return resultado(r[0].rawValue)}catch{}}
+    for(const giro of[false,true])for(const recorte of[1,.7,.45])for(const ancho of[1600,1000,640]){
+      await new Promise(ok=>setTimeout(ok));
+      const t=intenta(img,img.naturalWidth,img.naturalHeight,ancho,recorte,giro);if(t)return resultado(t)}
+    aviso.textContent='No se leyó el código. Toma la foto más cerca, con buena luz y sin reflejos, o escribe el número.';
+  }catch{aviso.textContent='No se pudo abrir esa foto. Intenta con otra o escribe el número.'}
+  finally{URL.revokeObjectURL(url)}
+}
+async function enVivo(video,aviso,boton){
+  paraCamara();const g=generacion;
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
+    if(g!==generacion){s.getTracks().forEach(t=>t.stop());return}
+    flujo=s;video.srcObject=s;video.hidden=false;boton.hidden=true;await video.play();
+    aviso.textContent='Cámara activa. Centra el código de barras.';
+    let det=null;try{if('BarcodeDetector'in window)det=new BarcodeDetector()}catch{}
+    let n=0;
+    const paso=async()=>{
+      if(g!==generacion)return;
+      let t=null;
+      try{if(det){const r=await det.detect(video);t=r[0]?.rawValue}
+        else if(video.videoWidth)t=intenta(video,video.videoWidth,video.videoHeight,1000,n%2?.6:.9,n%8>5)}catch{det=null}
+      n++;
+      if(g!==generacion)return;
+      if(t){navigator.vibrate?.(80);resultado(t)}else ciclo=setTimeout(paso,160);
+    };
+    paso();
+  }catch{boton.hidden=true;video.hidden=true;aviso.textContent='La cámara en vivo no está disponible aquí. Usa “Tomar foto del código”.'}
+}
+function abreEscaner(){
+  const video=el('video',{playsinline:'',muted:''});video.muted=true;video.hidden=true;
+  const aviso=el('p',{class:'aviso',role:'status'},'Toma una foto del código o enciende la cámara en vivo.');
+  const vivo=el('button',{type:'button',onclick:()=>enVivo(video,aviso,vivo)},'Cámara en vivo');
+  const manual=el('input',{id:'manual',inputmode:'numeric',placeholder:'Escribe el código o la clave','aria-label':'Código o clave'});
+  abreHoja(el('h2',{},'Escanear producto'),
+    el('label',{class:'filebtn'},'Tomar foto del código',el('input',{type:'file',accept:'image/*',capture:'environment',onchange:e=>{const f=e.target.files[0];e.target.value='';if(f){paraCamara();video.hidden=true;vivo.hidden=false;leeFoto(f,aviso)}}})),
+    vivo,video,aviso,
+    el('form',{class:'busca',onsubmit:e=>{e.preventDefault();if(manual.value.trim())resultado(manual.value)}},manual,el('button',{type:'submit'},'Buscar')),
+    el('button',{type:'button',onclick:cierra},'Cerrar'));
+}
+function resultado(codigo){
+  const r=busca(codigo);
+  if(!r.length)return noEncontrado(codigo);
+  abreHoja(el('h2',{},r.length>1?'Este código está en '+r.length+' claves':'Producto encontrado'),
+    r.length>1&&el('p',{class:'aviso'},'Elige por la presentación cuál estás contando.'),
+    ...r.map(tarjeta),
+    el('button',{type:'button',class:'pri',onclick:abreEscaner},'Escanear otro'),
+    el('button',{type:'button',onclick:cierra},'Listo'));
+}
+function noEncontrado(codigo){
+  const x=limpio(codigo);
+  const res=el('div',{class:'wrap'});
+  const q=el('input',{id:'vinc',placeholder:'Nombre o clave del producto','aria-label':'Buscar producto para vincular',oninput:()=>{
+    const t=norm(q.value.trim());
+    res.replaceChildren(...(t.length<2?[]:P.filter(p=>norm(p.d+' '+p.k).includes(t)).slice(0,8).map(p=>el('button',{type:'button',style:'text-align:left',onclick:()=>{
+      codigos={...codigos,[x]:p.k};db.collection('config').doc('codigos').set({[x]:p.k},{merge:true}).catch(error);resultado(x)}},`${p.k} · ${p.d}`))))}});
+  const vincula=x&&esAdmin();
+  abreHoja(el('h2',{},'Código no registrado'),el('p',{class:'aviso'},`Se leyó ${String(codigo).slice(0,30)}. No está en el catálogo.`),
+    el('p',{class:'aviso'},vincula?'Si es un producto de la lista, búscalo y tócalo para vincular este código:':'Busca el producto por nombre en Contar y avisa al administrador.'),vincula?q:null,res,
+    el('button',{type:'button',class:'pri',onclick:abreEscaner},'Escanear de nuevo'),el('button',{type:'button',onclick:cierra},'Cerrar'));
+}
+
+
+/* ---------- sesión ---------- */
+function pantalla(...hijos){
+  bajas.forEach(b=>b());bajas=[];yo=null;conteos={};turnos={};paraCamara();
+  $('hoja').hidden=true;$('app').hidden=true;$('acceso').hidden=false;$('accesoCuerpo').replaceChildren(...hijos);
+}
+function formAcceso(nota){
+  const u=el('input',{id:'lUsuario',placeholder:'Usuario',required:'',autocomplete:'username',autocapitalize:'none','aria-label':'Usuario'});
+  const c=el('input',{id:'lClave',type:'password',placeholder:'Contraseña',required:'',autocomplete:'current-password','aria-label':'Contraseña'});
+  const msg=el('p',{class:'aviso neg',role:'status'},nota||'');
+  pantalla(el('h2',{},'Inventario por turno'),el('p',{class:'aviso'},'SIX Hielo Cristalino'),
+    el('form',{class:'wrap',onsubmit:e=>{e.preventDefault();msg.textContent='';auth.signInWithEmailAndPassword(correo(u.value),c.value).catch(x=>msg.textContent=mensaje(x))}},
+      u,c,el('button',{type:'submit',class:'pri'},'Entrar'),msg));
+}
+function cuenta(){
+  const a=el('input',{type:'password',placeholder:'Contraseña actual',autocomplete:'current-password','aria-label':'Contraseña actual'});
+  const n=el('input',{type:'password',placeholder:'Contraseña nueva (mínimo 8)',minlength:'8',required:'',autocomplete:'new-password','aria-label':'Contraseña nueva'});
+  const msg=el('p',{class:'aviso',role:'status'});
+  abreHoja(el('h2',{},yo.nombre),el('p',{class:'aviso'},`${yo.usuario} · ${esAdmin()?'Administrador':'Cajero'}`),
+    el('button',{type:'button',class:'pri',onclick:()=>{enviaTodo();auth.signOut()}},'Cerrar sesión'),
+    el('h2',{},'Cambiar contraseña'),
+    el('form',{class:'wrap',onsubmit:async e=>{e.preventDefault();
+      try{const us=auth.currentUser;await us.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(us.email,a.value));await us.updatePassword(n.value);msg.textContent='Contraseña cambiada.';e.target.reset()}
+      catch(x){msg.textContent=mensaje(x)}}},a,n,el('button',{type:'submit'},'Cambiar'),msg),
+    el('button',{type:'button',onclick:cierra},'Volver'));
+}
+function preparaTurno(){
+  const{f,t}=turnoDeAhora();
+  $('fecha').value=f;$('turno').value=t;
+  $('fecha').disabled=!esAdmin();              // el cajero captura solo el día en curso
+}
+function entra(perfil){
+  yo=perfil;vista='contar';fallo='';huella='';
+  $('acceso').hidden=true;$('app').hidden=false;$('quien').textContent=yo.nombre;
+  document.querySelectorAll('nav [data-admin]').forEach(b=>b.hidden=!esAdmin());
+  $('nav').style.gridTemplateColumns=`repeat(${esAdmin()?5:2},1fr)`;
+  preparaTurno();escuchaFecha();pintaVista();estado();
+}
+let bajaPerfil=null, bajaCodigos=null;
+function arranca(){
+  if(!window.firebase)return pantalla(el('p',{class:'aviso'},'No se pudo cargar la app. Revisa tu internet y recarga la página.'));
+  if(firebaseConfig.apiKey.startsWith('PEGA'))return pantalla(el('h2',{},'Falta configurar Firebase'),
+    el('p',{class:'aviso'},'Abre index.html en un editor, busca firebaseConfig y pega los datos de tu proyecto. La guía Instrucciones.md explica cada paso.'));
+  firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth();db=firebase.firestore();
+  db.enablePersistence({synchronizeTabs:true}).catch(()=>{});   // permite capturar sin internet
+  auth.onAuthStateChanged(u=>{
+    bajaPerfil&&bajaPerfil();bajaCodigos&&bajaCodigos();bajaPerfil=bajaCodigos=null;
+    if(!u)return formAcceso();
+    bajaPerfil=db.collection('usuarios').doc(u.uid).onSnapshot(s=>{
+      if(!s.exists&&s.metadata&&s.metadata.fromCache)return;
+      const d=s.data();
+      if(!d||d.activo!==true)return pantalla(el('h2',{},'Usuario sin acceso'),
+        el('p',{class:'aviso'},d?'Tu usuario está desactivado. Habla con el administrador.':'Este usuario no tiene perfil. UID:'),
+        d?'':el('p',{},u.uid),el('button',{type:'button',onclick:()=>auth.signOut()},'Salir'));
+      const perfil={uid:u.uid,...d};
+      if(yo&&yo.uid===u.uid&&yo.rol===perfil.rol){yo=perfil;return}
+      entra(perfil);
+      if(!bajaCodigos)bajaCodigos=db.collection('config').doc('codigos').onSnapshot(c=>{codigos=c.data()||{}},()=>{});
+    },()=>pantalla(el('p',{class:'aviso'},'No se pudo leer tu perfil. Revisa las reglas de Firestore y tu conexión.'),el('button',{type:'button',onclick:()=>auth.signOut()},'Salir')));
+  });
+  ['fecha','turno'].forEach(i=>$(i).onchange=()=>{enviaTodo();if(!$('fecha').value)$('fecha').value=turnoDeAhora().f;huella='';if(i==='fecha')escuchaFecha();pintaVista()});
+  $('nav').onclick=e=>{const v=e.target.dataset.v;if(v&&!e.target.hidden)ir(v)};
+  $('quien').onclick=cuenta;
+}
+addEventListener('visibilitychange',()=>{if(document.hidden){enviaTodo();paraCamara();document.querySelectorAll('video').forEach(v=>v.hidden=true)}});
+arranca();
+</script>
+</body>
+</html>
